@@ -22,15 +22,21 @@ export const SessionTracker: Plugin = async ({ directory }) => {
           })()
         : { id: input.sessionID }; // ping to update last_active_at
 
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 2000);
       try {
-        await fetch("http://localhost:4321/sessions", {
+        const res = await fetch("http://localhost:4321/sessions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
+          signal: controller.signal,
         });
+        if (!res.ok && isFirst) registered.delete(input.sessionID);
       } catch {
-        // Server not running - silently ignore
+        // Server not running or timed out - silently ignore
         if (isFirst) registered.delete(input.sessionID);
+      } finally {
+        clearTimeout(timeout);
       }
     },
   };

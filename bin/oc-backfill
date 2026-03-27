@@ -12,15 +12,16 @@ if [ ! -f "$SESSIONS_DB" ]; then
   exit 1
 fi
 
+OC_DB_ESCAPED="${OC_DB//\'/\'\'}"
 result=$(sqlite3 "$SESSIONS_DB" "
-  ATTACH '$OC_DB' AS oc;
+  ATTACH '${OC_DB_ESCAPED}' AS oc;
   INSERT OR IGNORE INTO sessions (id, title, directory, created_at, last_active_at)
   SELECT
     id,
     title,
     directory,
-    datetime(time_created / 1000, 'unixepoch') || 'Z',
-    datetime(time_updated / 1000, 'unixepoch') || 'Z'
+    strftime('%Y-%m-%dT%H:%M:%SZ', time_created / 1000, 'unixepoch'),
+    strftime('%Y-%m-%dT%H:%M:%SZ', time_updated / 1000, 'unixepoch')
   FROM oc.session
   WHERE parent_id IS NULL;
   SELECT changes();

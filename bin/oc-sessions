@@ -1,4 +1,5 @@
 #!/bin/bash
+command -v sqlite3 >/dev/null 2>&1 || { echo "Error: sqlite3 is required"; exit 1; }
 DB="${OC_SESSIONS_DB:-$HOME/.local/share/oc-sessions/sessions.db}"
 
 if [ ! -f "$DB" ]; then

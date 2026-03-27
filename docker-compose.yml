@@ -4,7 +4,7 @@ services:
       context: ./server
       dockerfile: Dockerfile
     ports:
-      - "4321:4321"
+      - "127.0.0.1:4321:4321"
     volumes:
       - ${HOME}/.local/share/oc-sessions:/data
     restart: unless-stopped

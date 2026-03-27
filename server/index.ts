@@ -13,8 +13,12 @@ db.run(`
     last_active_at TEXT NOT NULL
   )
 `);
-// Add last_active_at to existing DBs that predate this column
-db.run(`ALTER TABLE sessions ADD COLUMN last_active_at TEXT`).changes; // no-op if exists
+// Migrate existing DBs that predate the last_active_at column
+try {
+  db.run(`ALTER TABLE sessions ADD COLUMN last_active_at TEXT`);
+} catch {
+  // Column already exists — fresh DB from current CREATE TABLE schema
+}
 
 const insert = db.prepare(
   `INSERT INTO sessions (id, title, directory, created_at, last_active_at)
@@ -23,7 +27,9 @@ const insert = db.prepare(
 );
 
 const touch = db.prepare(
-  "UPDATE sessions SET last_active_at = $last_active_at WHERE id = $id"
+  `INSERT INTO sessions (id, title, directory, created_at, last_active_at)
+   VALUES ($id, 'untitled', 'unknown', $last_active_at, $last_active_at)
+   ON CONFLICT(id) DO UPDATE SET last_active_at = excluded.last_active_at`
 );
 
 Bun.serve({
@@ -48,14 +54,7 @@ Bun.serve({
         }
         return Response.json({ ok: true }, { status: 201 });
       },
-      GET: () => {
-        const rows = db
-          .query(
-            "SELECT id, title, directory, created_at FROM sessions ORDER BY created_at DESC"
-          )
-          .all();
-        return Response.json(rows);
-      },
+
     },
   },
   fetch() {
