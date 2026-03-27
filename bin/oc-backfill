@@ -1,0 +1,29 @@
+#!/bin/bash
+OC_DB="$HOME/.local/share/opencode/opencode.db"
+SESSIONS_DB="${OC_SESSIONS_DB:-$HOME/.local/share/oc-sessions/sessions.db}"
+
+if [ ! -f "$OC_DB" ]; then
+  echo "OpenCode database not found at $OC_DB — skipping backfill."
+  exit 0
+fi
+
+if [ ! -f "$SESSIONS_DB" ]; then
+  echo "Sessions database not found at $SESSIONS_DB — is the container running?"
+  exit 1
+fi
+
+result=$(sqlite3 "$SESSIONS_DB" "
+  ATTACH '$OC_DB' AS oc;
+  INSERT OR IGNORE INTO sessions (id, title, directory, created_at, last_active_at)
+  SELECT
+    id,
+    title,
+    directory,
+    datetime(time_created / 1000, 'unixepoch') || 'Z',
+    datetime(time_updated / 1000, 'unixepoch') || 'Z'
+  FROM oc.session
+  WHERE parent_id IS NULL;
+  SELECT changes();
+")
+
+echo "Backfill complete: $result session(s) imported."

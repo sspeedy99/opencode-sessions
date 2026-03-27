@@ -7,4 +7,10 @@ if [ ! -f "$DB" ]; then
 fi
 
 sqlite3 -header -column "$DB" \
-  "SELECT substr(created_at,1,16) AS date, directory, title FROM sessions ORDER BY created_at DESC;"
+  "SELECT
+     CASE WHEN last_active_at >= datetime('now', '-30 minutes') THEN '*' ELSE ' ' END AS active,
+     substr(created_at,1,16) AS date,
+     directory,
+     title
+   FROM sessions
+   ORDER BY last_active_at DESC;"

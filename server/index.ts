@@ -9,12 +9,21 @@ db.run(`
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     directory TEXT NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    last_active_at TEXT NOT NULL
   )
 `);
+// Add last_active_at to existing DBs that predate this column
+db.run(`ALTER TABLE sessions ADD COLUMN last_active_at TEXT`).changes; // no-op if exists
 
 const insert = db.prepare(
-  "INSERT OR IGNORE INTO sessions (id, title, directory, created_at) VALUES ($id, $title, $directory, $created_at)"
+  `INSERT INTO sessions (id, title, directory, created_at, last_active_at)
+   VALUES ($id, $title, $directory, $created_at, $last_active_at)
+   ON CONFLICT(id) DO UPDATE SET last_active_at = excluded.last_active_at`
+);
+
+const touch = db.prepare(
+  "UPDATE sessions SET last_active_at = $last_active_at WHERE id = $id"
 );
 
 Bun.serve({
@@ -23,12 +32,20 @@ Bun.serve({
     "/sessions": {
       POST: async (req) => {
         const body = await req.json();
-        insert.run({
-          id: body.id,
-          title: body.title?.slice(0, 200) ?? "untitled",
-          directory: body.directory ?? "unknown",
-          created_at: body.created_at ?? new Date().toISOString(),
-        });
+        const now = new Date().toISOString();
+        if (body.title) {
+          // First message: upsert full session record
+          insert.run({
+            id: body.id,
+            title: body.title.slice(0, 200),
+            directory: body.directory ?? "unknown",
+            created_at: body.created_at ?? now,
+            last_active_at: now,
+          });
+        } else {
+          // Subsequent messages: just update last_active_at
+          touch.run({ id: body.id, last_active_at: now });
+        }
         return Response.json({ ok: true }, { status: 201 });
       },
       GET: () => {

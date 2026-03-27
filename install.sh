@@ -17,9 +17,17 @@ echo "Linked plugin -> $PLUGIN_DIR/session-tracker.ts"
 ln -sf "$SCRIPT_DIR/bin/oc-sessions" "$BIN_DIR/oc-sessions"
 echo "Linked CLI    -> $BIN_DIR/oc-sessions"
 
+# Symlink backfill
+ln -sf "$SCRIPT_DIR/bin/oc-backfill" "$BIN_DIR/oc-backfill"
+echo "Linked backfill -> $BIN_DIR/oc-backfill"
+
 # Start container
 docker compose -f "$SCRIPT_DIR/docker-compose.yml" up -d --build
 echo "Container started on :4321"
+
+# Backfill historical sessions (INSERT OR IGNORE — safe to re-run)
+sleep 1
+"$SCRIPT_DIR/bin/oc-backfill"
 
 echo ""
 echo "Done. Make sure $BIN_DIR is in your PATH."
