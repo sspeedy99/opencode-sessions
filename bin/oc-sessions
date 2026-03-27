@@ -1,0 +1,10 @@
+#!/bin/bash
+DB="${OC_SESSIONS_DB:-$HOME/.local/share/oc-sessions/sessions.db}"
+
+if [ ! -f "$DB" ]; then
+  echo "No sessions found. Is the session-tracker container running?"
+  exit 1
+fi
+
+sqlite3 -header -column "$DB" \
+  "SELECT substr(created_at,1,16) AS date, directory, title FROM sessions ORDER BY created_at DESC;"
