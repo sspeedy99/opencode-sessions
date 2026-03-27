@@ -1,0 +1,10 @@
+services:
+  session-tracker:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    ports:
+      - "4321:4321"
+    volumes:
+      - ${HOME}/.local/share/oc-sessions:/data
+    restart: unless-stopped
